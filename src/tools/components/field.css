@@ -99,13 +99,16 @@
         pointer-events: none;
         cursor: not-allowed;
         opacity: 0.4;
-        & :disabled {
-          opacity: 1;
-        }
       }
       &:has([aria-invalid="true"]) .field-hint {
         color: var(--danger);
       }
+    }
+    .field :is(input, select, textarea, button, fieldset):disabled:where(
+      :scope,
+      :scope *
+    ) {
+      opacity: 1;
     }
     .field:has(.field-affix):where(:scope, :scope *) {
       flex-direction: row;
