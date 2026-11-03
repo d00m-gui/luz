@@ -1,6 +1,7 @@
 import { extname } from "node:path";
 import { isCSSRequest, type Plugin } from "vite";
-import { luz, type LuzTokens } from "../luz";
+import { luz } from "../luz";
+import type { LuzTokens } from "../tokens";
 import type { LuzConfig } from "../config";
 import { expandLuzCss, type LuzSection } from "../tools/css";
 import { DEFAULT_EXTENSIONS, scanSources } from "../tools/scan";

@@ -1,4 +1,4 @@
-import type { LuzTokens } from "../luz";
+import type { LuzTokens } from "../tokens";
 
 const SYNTAX = {
   color: "<color>",

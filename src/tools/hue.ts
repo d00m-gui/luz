@@ -100,9 +100,10 @@ export function nearestSchemeWeight(ramp: LuzRamp, target: number): number {
   return best;
 }
 
-/** Auto-contrast text color for a background: near-black or near-white (not pure `0`/`1` — softer against saturated backgrounds) depending on `seed`'s own lightness vs. `--contrast-threshold`, with a slight tint of its hue. Fallback for `contrast-color()` behind `@supports`. */
+/** Black or white text with the greater WCAG contrast ratio, using relative XYZ luminance. */
 export function luzOnColor(seed: string): string {
-  return `oklch(from ${seed} clamp(0.12, calc(0.5 - (l - var(--contrast-threshold, 0.6)) * 1000), 0.92) calc(c * 0.08) h)`;
+  const white = "clamp(0, calc((0.179128784747792 - y) * 1000000000000000), 1)";
+  return `color(from ${seed} xyz-d65 calc(0.9504559270516716 * ${white}) ${white} calc(1.0890577507598784 * ${white}) / 1)`;
 }
 
 export type ColorHarmony =

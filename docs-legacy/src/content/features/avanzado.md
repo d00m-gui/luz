@@ -3,9 +3,7 @@ title: "Avanzado"
 fields:
   - "properties"
   - "vars"
-  - "stateHoverDelta"
-  - "statePressedDelta"
-  - "statePressedShift"
+  - "tactility"
 order: 5
 examples:
   - label: "@property y overrides crudos"
@@ -25,17 +23,13 @@ examples:
       // táctil
       luz({
         primary: "#f28c20",
-        stateHoverDelta: 0.14,
-        statePressedDelta: 0.12,
-        statePressedShift: "0.25ch",
+        tactility: 2,
       })
 
       // plana
       luz({
         primary: "#f28c20",
-        stateHoverDelta: 0.03,
-        statePressedDelta: 0.02,
-        statePressedShift: "0",
+        tactility: 0,
       })
 ---
 
@@ -54,17 +48,18 @@ es como funcionan los tres gradientes animados de
 [Animated gradients (`@property`)](/components/gradient-property),
 mezclando `--primary`/`--secondary`/`--neutral` en hover.
 
-`stateHoverDelta`/`statePressedDelta` son la fracción de `--foreground`
-que los componentes mezclan sobre `--current-bg` en `:hover` y `:active`
-(el `:active` suma las dos): oscurece en modo claro, aclara en oscuro, y
-sobre un fondo transparente (`ghost`, `outline`) da un tinte sutil;
-`statePressedShift` es el `translateY` del estado presionado. Salen como
-`--state-hover-delta`/`--state-pressed-delta`/`--state-pressed-shift`,
-vivos y con el default como fallback en el CSS de los componentes, así
-que un subárbol los redeclara sin regenerar el tema. Subirlos da una
-marca táctil, donde el control se hunde y cambia de tono de forma
-evidente; bajarlos con `statePressedShift: "0"` da una marca plana, en la
-que el estado se nota apenas.
+`tactility` (número 0–4, default `1`) controla juntos el tinte de hover,
+el tinte adicional presionado y el desplazamiento: `0.08 × tactility`,
+`0.06 × tactility` y `0.1ch × tactility`. `0` aplana los tres y `2`
+duplica la respuesta. Los tokens `--state-hover-delta`,
+`--state-pressed-delta` y `--state-pressed-shift` siguen vivos y se pueden
+redefinir por subárbol o mediante `vars`.
+
+`luz(config).config` expone los valores efectivos de todos los campos,
+incluidos colores derivados, `borderWidth`, `spacing` y `sizeFluidRange`
+resuelto desde `preset`. Los valores dependientes del modo o de colores
+CSS vivos quedan como expresiones CSS; `depthSign` usa `"auto"` cuando
+cambia con el esquema. `vars` permanece separado y gana sobre los tokens finales.
 
 Todo el CSS que entrega luz (reset, componentes, tema, bridge y
 utilities) vive en la capa `@layer luz`. Cualquier regla del proyecto que

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { LUZ_DEFAULT_CONFIG } from "../../../src/luz";
+import { LUZ_DEFAULT_CONFIG } from "../../../src/config-resolution";
 import type { LuzConfig } from "../../../src/config";
 import { config as siteConfig } from "../../theme.config";
 
@@ -15,17 +15,11 @@ export interface ToolbarState {
   preset: "app" | "content" | "landing";
   neutralTint: number;
   harmony: NonNullable<LuzConfig["harmony"]>;
-  depth: number;
-  depthMax: number;
-  depthDecay: number;
+  elevation: number;
   depthSign: number;
   density: number;
   radius: number;
-  stateHoverDelta: number;
-  statePressedDelta: number;
-  /** `--state-pressed-shift` in `ch`. */
-  statePressedShift: number;
-  contrastThreshold: number;
+  tactility: number;
   schemeChroma: number;
 }
 
@@ -36,25 +30,11 @@ export const DEFAULT_STATE: ToolbarState = {
   preset: siteConfig.preset ?? "content",
   neutralTint: siteConfig.neutralTint ?? LUZ_DEFAULT_CONFIG.neutralTint ?? 0,
   harmony: siteConfig.harmony ?? LUZ_DEFAULT_CONFIG.harmony ?? "complementary",
-  depth: siteConfig.depth ?? LUZ_DEFAULT_CONFIG.depth ?? 0,
-  depthMax: siteConfig.depthMax ?? LUZ_DEFAULT_CONFIG.depthMax ?? 0.125,
-  depthDecay: siteConfig.depthDecay ?? LUZ_DEFAULT_CONFIG.depthDecay ?? 0.6,
+  elevation: siteConfig.elevation ?? LUZ_DEFAULT_CONFIG.elevation,
   depthSign: siteConfig.depthSign ?? -0.3,
   density: siteConfig.density ?? LUZ_DEFAULT_CONFIG.density ?? 1,
   radius: typeof siteConfig.radius === "number" ? siteConfig.radius : 1,
-  stateHoverDelta:
-    siteConfig.stateHoverDelta ?? LUZ_DEFAULT_CONFIG.stateHoverDelta ?? 0.02,
-  statePressedDelta:
-    siteConfig.statePressedDelta ??
-    LUZ_DEFAULT_CONFIG.statePressedDelta ??
-    0.02,
-  statePressedShift: parseFloat(
-    siteConfig.statePressedShift ??
-      LUZ_DEFAULT_CONFIG.statePressedShift ??
-      "0.1ch",
-  ),
-  contrastThreshold:
-    siteConfig.contrastThreshold ?? LUZ_DEFAULT_CONFIG.contrastThreshold ?? 0.6,
+  tactility: siteConfig.tactility ?? LUZ_DEFAULT_CONFIG.tactility,
   schemeChroma: siteConfig.schemeChroma ?? LUZ_DEFAULT_CONFIG.schemeChroma ?? 1,
 };
 

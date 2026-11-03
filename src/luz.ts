@@ -1,16 +1,14 @@
 import type { LuzConfig } from "./config";
+import type { LuzResult, LuzTokens } from "./tokens";
+import { effectiveConfig, resolveConfig } from "./config-resolution";
+import { buildScheme } from "./scheme";
 import { themeVariables } from "./theme-variables";
-import { formatOklch, parseColorToOklch, type OklchSeed } from "./tools/gamut";
+import { parseColorToOklch, type OklchSeed } from "./tools/gamut";
 import {
   luzHarmonyColorSeeds,
   luzHarmonyColors,
-  luzOnColor,
-  luzPaletteSeeds,
-  luzShades,
-  nearestSchemeWeight,
   type ColorHarmony,
   type LuzPalette,
-  type LuzRamp,
 } from "./tools/hue";
 import { luzProperty } from "./tools/props";
 import {
@@ -18,7 +16,6 @@ import {
   luzSpace,
   luzTextScale,
   luzTypeLandmarks,
-  type FluidRangeName,
 } from "./tools/sizes";
 import {
   luzWheelPalettes,
@@ -26,92 +23,6 @@ import {
   WHEEL_HUE_NAMES,
   type WheelHueName,
 } from "./tools/wheel";
-
-/** Settings sub-object within tokens (metadata only). */
-export interface TokenSettings {
-  /** Resolved `config.selector`. */
-  selector: string;
-}
-
-/** Baked OKLCH ramps keyed by palette name (as in `colors`). */
-export type LuzPalettes = Record<string, LuzRamp>;
-
-/** Full token set used by all downstream consumers. */
-export interface LuzTokens {
-  /** Metadata about the emitted theme block (selector). */
-  settings: TokenSettings;
-  /** Generated color variable map (primary/secondary/neutral shades, wheel, semantic aliases). */
-  colors: Record<string, string>;
-  /** Numeric OKLCH per palette/weight for every palette whose seed parsed, per scheme — both in `mode: "auto"`, only the active one otherwise. */
-  palettes: Partial<Record<"light" | "dark", LuzPalettes>>;
-  /** Generated size variable map (`--size-unit`, `--border-radius`, `--element-*`, `--space-N`, `--text-*`, …). */
-  sizes: Record<string, string>;
-  /** Non-color, non-size config fields (fonts, weights, line-height, …), echoed back as tokens. */
-  typography: Partial<LuzConfig>;
-}
-
-/** Return value of the `luz()` function. */
-export interface LuzResult {
-  /** Raw tokens object (structured). */
-  tokens: LuzTokens;
-  /** CSS custom property declarations as a single string, active scheme only — in `mode: "auto"` the scheme-dependent scalars carry their light value. */
-  variables: string;
-  /** CSS @property generated via tokens */
-  properties: string;
-  /** `properties` + the `selector { … }` block, plus the `prefers-color-scheme: dark` override of the scheme-dependent scalars in `mode: "auto"`. */
-  theme: string;
-}
-
-const PRESET_FLUID_RANGE: Record<
-  NonNullable<LuzConfig["preset"]>,
-  FluidRangeName | number
-> = {
-  app: "fixed",
-  content: "balanced",
-  landing: 2.4,
-};
-
-export const LUZ_DEFAULT_CONFIG: LuzConfig = {
-  font: "sans-serif",
-  "line-height": "130%",
-  "heading-letter-spacing": "-0.02em",
-  "font-bold-weight": 800,
-  "font-weight": 400,
-  "font-monospace": "monospace",
-  "font-headings": "sans-serif",
-  "font-emphasis": "cursive",
-  base: 16,
-  power: "perfect-fourth",
-  primary: "#007dea",
-  accent: "primary",
-  mode: "dark",
-  harmony: "complementary",
-  neutralTint: 0,
-  surfaceTint: 0.4,
-  borderOpacity: 0.3,
-  schemeShade: { neutral: 800 },
-  selector: ":root",
-  transition: "all ease 200ms",
-  "box-shadow": "none",
-  sizeRelativeToBase: false,
-  sizeFluidRange: "fixed",
-  spaceSteps: 24,
-  radius: 1,
-  radiusSteps: 8,
-  stateHoverDelta: 0.08,
-  statePressedDelta: 0.06,
-  statePressedShift: "0.1ch",
-  density: 1,
-  depth: 0,
-  depthMax: 0.125,
-  depthDecay: 0.6,
-  contrastThreshold: 0.6,
-};
-
-/** Tones down a shade's chroma by `factor` (default `0.6`) — the live `calc()` fallback for `chromaScaledEntry` when the seed isn't known at build time. */
-function muted(cssVar: string, factor = 0.6): string {
-  return `oklch(from ${cssVar} l calc(c * ${factor}) h)`;
-}
 
 /** Merges a light and a dark color map into one, wrapping each differing entry in `light-dark()`. */
 function mergeLightDark(
@@ -129,18 +40,9 @@ function mergeLightDark(
   return merged;
 }
 
-
-/**
- * Generate theme tokens and CSS custom properties from configuration.
- *
- * @param config - Optional override of default settings (typography, colors, sizing).
- * @returns Object containing structured `tokens` and a string of CSS variables.
- */
+/** Generates resolved config, theme tokens and CSS custom properties. */
 export function luz(config?: LuzConfig): LuzResult {
-  const settings: LuzConfig = { ...LUZ_DEFAULT_CONFIG, ...config };
-  if (config?.preset !== undefined && config?.sizeFluidRange === undefined) {
-    settings.sizeFluidRange = PRESET_FLUID_RANGE[config.preset];
-  }
+  const settings = resolveConfig(config);
 
   const wheelOverrides: Partial<Record<WheelHueName, string>> = {};
   for (const hueName of WHEEL_HUE_NAMES) {
@@ -151,23 +53,23 @@ export function luz(config?: LuzConfig): LuzResult {
   const {
     primary,
     neutral,
-    accent,
+    accent: _accent,
     mode,
     base,
     selector,
     neutralTint,
     surfaceTint,
-    schemeLightness,
-    schemeShade,
-    schemeChroma,
-    borderOpacity,
+    schemeLightness: _schemeLightness,
+    schemeChroma: _schemeChroma,
+    borderOpacity: _borderOpacity,
+    borderWidth,
     power,
     secondary,
     tertiary,
     quaternary,
     harmony,
-    background,
-    foreground,
+    background: _background,
+    foreground: _foreground,
     properties: generateProperties,
     preset: _preset,
     sizeRelativeToBase,
@@ -175,16 +77,13 @@ export function luz(config?: LuzConfig): LuzResult {
     spaceSteps,
     radius,
     radiusSteps,
-    stateHoverDelta,
-    statePressedDelta,
-    statePressedShift,
+    tactility: _tactility,
     spacing,
-    density,
-    depth,
-    depthMax,
-    depthDecay,
-    depthSign,
-    contrastThreshold,
+    density: _density,
+    elevation: _elevation,
+    depthSign: _depthSign,
+    shadow: _shadow,
+    exclude: _exclude,
     vars,
     ...typography
   } = settings;
@@ -300,164 +199,8 @@ export function luz(config?: LuzConfig): LuzResult {
     ? { l: primarySeed.l, c: WHEEL_CHROMA, h: WARNING_HUE }
     : null;
 
-  const normalSchemeChroma = schemeChroma ?? 1;
-
-  type SchemeSlot =
-    | "primary"
-    | "secondary"
-    | "tertiary"
-    | "quaternary"
-    | "neutral"
-    | "danger"
-    | "success"
-    | "warning"
-    | "info";
-
-  /** Bakes every palette with a known seed for one scheme and derives the whole `colors` record from those ramps. */
-  function buildScheme(reverse: boolean): {
-    palettes: LuzPalettes;
-    colors: Record<string, string>;
-    scalars: Record<string, string>;
-  } {
-    const palettes: LuzPalettes = {};
-    for (const palette of [...namedPalettes, ...wheelPalettes]) {
-      if (palette.seed) {
-        palettes[palette.name] = luzPaletteSeeds(palette.seed, reverse);
-      }
-    }
-    const warningRamp = warningSeed
-      ? luzPaletteSeeds(warningSeed, reverse)
-      : undefined;
-
-    /** One shade with chroma scaled by `factor`: literal from `ramp` when baked, else a live `calc()` against `liveVarRef`. */
-    function shade(
-      ramp: LuzRamp | undefined,
-      weight: number,
-      factor: number,
-      liveVarRef: string,
-    ): string {
-      const baked = ramp?.[weight];
-      if (!baked) return factor === 1 ? liveVarRef : muted(liveVarRef, factor);
-      return formatOklch(baked.l, baked.c * factor, baked.h);
-    }
-
-    /** `scheme-{slot}`: weight from explicit `schemeShade`, else `schemeLightness` against the ramp, else `500` (`800` for `neutral`). */
-    function scheme(
-      slot: SchemeSlot,
-      ramp: LuzRamp | undefined,
-      liveVarRef: (weight: number) => string,
-    ): string {
-      const explicit =
-        typeof schemeShade === "number" ? schemeShade : schemeShade?.[slot];
-      const weight =
-        explicit ??
-        (schemeLightness !== undefined && ramp
-          ? nearestSchemeWeight(ramp, schemeLightness)
-          : slot === "neutral"
-            ? 800
-            : 500);
-      return shade(ramp, weight, normalSchemeChroma, liveVarRef(weight));
-    }
-
-    const colors: Record<string, string> = {};
-    for (const { name, color } of namedPalettes) {
-      colors[name] = color;
-      Object.assign(
-        colors,
-        luzShades(name, `var(--${name})`, reverse, palettes[name]),
-      );
-    }
-    colors.background = background ?? "var(--neutral-900)";
-    colors.foreground = foreground ?? "var(--neutral-100)";
-    for (const { name } of accentPalettes) {
-      colors[`on-${name}`] = luzOnColor(`var(--${name})`);
-    }
-    for (const { name, color } of wheelPalettes) {
-      const seedVar = `var(--${name}-seed)`;
-      colors[`${name}-seed`] = color;
-      Object.assign(colors, luzShades(name, seedVar, reverse, palettes[name]));
-      colors[name] = `var(--${name}-500)`;
-      colors[`on-${name}`] = luzOnColor(seedVar);
-    }
-
-    const p = palettes;
-    Object.assign(colors, {
-      "scheme-primary": scheme(
-        "primary",
-        p.primary,
-        (w) => `var(--primary-${w})`,
-      ),
-      "scheme-secondary": scheme(
-        "secondary",
-        p.secondary,
-        (w) => `var(--secondary-${w})`,
-      ),
-      "scheme-tertiary": scheme(
-        "tertiary",
-        p.tertiary,
-        (w) => `var(--tertiary-${w})`,
-      ),
-      "scheme-quaternary": scheme(
-        "quaternary",
-        p.quaternary,
-        (w) => `var(--quaternary-${w})`,
-      ),
-      "scheme-neutral": scheme(
-        "neutral",
-        p.neutral,
-        (w) => `var(--neutral-${w})`,
-      ),
-      "scheme-info": scheme("info", p.blue, () => "var(--info)"),
-      "scheme-danger": scheme("danger", p.red, () => "var(--danger)"),
-      "scheme-success": scheme("success", p.green, () => "var(--success)"),
-      "scheme-warning": scheme("warning", warningRamp, () => "var(--warning)"),
-      anchor: shade(p.blue, 200, 0.6, "var(--info)"),
-      "anchor-secondary": shade(p.secondary, 500, 0.6, "var(--secondary-500)"),
-      "anchor-tertiary": shade(p.tertiary, 500, 0.6, "var(--tertiary-500)"),
-      "anchor-quaternary": shade(
-        p.quaternary,
-        500,
-        0.6,
-        "var(--quaternary-500)",
-      ),
-      "anchor-danger": shade(p.red, 200, 0.6, "var(--danger)"),
-      "anchor-success": shade(p.green, 200, 0.6, "var(--success)"),
-      "anchor-warning": shade(warningRamp, 200, 0.6, "var(--warning)"),
-      "scheme-accent": `var(--scheme-${accent})`,
-    });
-
-    /** Unitless/length knobs, kept out of the `light-dark()` color merge. */
-    const scalars: Record<string, string> = {
-      "depth-base": `${depth}`,
-      "depth-max": `${depthMax}`,
-      "depth-decay": `${depthDecay}`,
-      "depth-sign": `${depthSign ?? (reverse ? -0.3 : 0.3)}`,
-      "contrast-threshold": `${contrastThreshold}`,
-      "border-opacity": `${borderOpacity}`,
-      density: `${density}`,
-      "state-hover-delta": `${stateHoverDelta}`,
-      "state-pressed-delta": `${statePressedDelta}`,
-      "state-pressed-shift": `${statePressedShift}`,
-      "duration-fast": "120ms",
-      "duration-base": "200ms",
-      "duration-slow": "320ms",
-      "ease-out": "cubic-bezier(0.23, 1, 0.32, 1)",
-      "ease-spring": "cubic-bezier(0.34, 1.56, 0.64, 1)",
-    };
-
-    Object.assign(colors, {
-      "element-background": "var(--background)",
-      "element-border-color": "oklch(from var(--foreground) l c h / 20%)",
-      "border-color": "oklch(from var(--foreground) l c h / 50%)",
-      "on-element": "var(--primary-100)",
-      "on-element-active": "var(--primary-50)",
-      "on-element-placeholder": "oklch(from var(--foreground) l c h / 50%)",
-    });
-    return { palettes, colors, scalars };
-  }
-
-  const active = buildScheme(isDark);
-  const other = isAuto ? buildScheme(true) : undefined;
+  const active = buildScheme(isDark, settings, namedPalettes, accentPalettes, wheelPalettes, warningSeed);
+  const other = isAuto ? buildScheme(true, settings, namedPalettes, accentPalettes, wheelPalettes, warningSeed) : undefined;
   const colors = {
     ...(other ? mergeLightDark(active.colors, other.colors) : active.colors),
     ...active.scalars,
@@ -475,6 +218,7 @@ export function luz(config?: LuzConfig): LuzResult {
   };
 
   if (spacing !== undefined) sizeTokens.spacing = spacing;
+  if (borderWidth !== undefined) sizeTokens["border-width"] = borderWidth;
 
   const tokens: LuzTokens = {
     settings: {
@@ -536,5 +280,5 @@ export function luz(config?: LuzConfig): LuzResult {
   }${darkBlock}
   `;
 
-  return { tokens, variables, properties, theme };
+  return { config: effectiveConfig(settings, colors, sizeTokens), tokens, variables, properties, theme };
 }

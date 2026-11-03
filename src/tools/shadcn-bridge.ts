@@ -1,4 +1,4 @@
-import type { LuzTokens } from "../luz";
+import type { LuzTokens } from "../tokens";
 
 export function shadcnBridgeCSS(tokens: LuzTokens): string {
   const aliases: Record<string, string> = {

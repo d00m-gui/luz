@@ -70,37 +70,20 @@ export interface LuzConfig extends Partial<Record<WheelHueName, string>> {
   neutralTint?: number;
   /** Fraction (0–1) of `secondary`/`tertiary`/`quaternary`'s own chroma carried into their `surface-*` scale (the muted background each feeds to the `.surface-*` utility classes) — independent of `neutralTint`. Default `0.4`. */
   surfaceTint?: number;
-  /**
-   * Target lightness (0–1, OKLCH `l`) for `scheme-primary`/`-secondary`/`-tertiary`/`-quaternary`/`-neutral` — the shade `.badge`/`.btn`/`.alert` use, both the default (unmodified) look and every variant class (`.secondary`, `.success`, …). Instead of a fixed nominal weight, each palette picks whichever of its generated shades has the real lightness closest to this target — harmonic across hues regardless of how each one's chroma happens to fall. Requires the palette's seed to be a parseable color literal (same as gamut baking); a palette that can't be baked keeps its fixed weight. Overridden per-palette by `schemeShade`. Unset by default — behaves as `schemeShade`'s default (`500`, or `800` for `neutral`).
-   */
-  schemeLightness?: number;
-  /** Forces the exact weight used by `scheme-*` for one or all palettes, overriding `schemeLightness`. A number applies to every palette; an object targets individual ones. Default `{ neutral: 800 }` (`500` for the rest). */
-  schemeShade?:
-    | number
-    | Partial<
-        Record<
-          | "primary"
-          | "secondary"
-          | "tertiary"
-          | "quaternary"
-          | "neutral"
-          | "danger"
-          | "success"
-          | "warning"
-          | "info",
-          number
-        >
-      >;
-  /** Chroma multiplier (0–1) applied to every `scheme-*` color on top of whichever shade `schemeShade`/`schemeLightness` picks — the peak-chroma `-500` shade of a saturated hue can read too loud for `.btn`/`.badge`/`.alert`. `1` (default) leaves it untouched; same mechanism as `muted()`'s `anchor-*` (fixed at `0.6`), just a knob instead of a constant. */
+  /** Target OKLCH lightness (0–1), globally or per scheme. Unset slots retain their seed shade (`neutral`: 800, others: 500). */
+  schemeLightness?: number | Partial<Record<SchemeName, number>>;
+  /** Chroma multiplier (0–1) applied to every scheme color. Default `1`. */
   schemeChroma?: number;
   /** Opacity multiplier (0–1) for component borders. Default `0.3`. Focus rings are independent. */
   borderOpacity?: number;
+  /** Component border width as a CSS length. Default derived from `base / 128`, rounded to 0.1rem. */
+  borderWidth?: string;
   /** Selector the theme block (`color-scheme` + every custom property) is emitted under. Default `":root"`. */
   selector?: string;
   /** Default `transition` shorthand applied via setup rules. Default `"all ease 200ms"`. */
   transition?: string;
-  /** Default `box-shadow` token. Default `"none"`. */
-  "box-shadow"?: string;
+  /** Named surface shadow scale. Default `"none"`. */
+  shadow?: ShadowName;
   /** `--spacing` token override (page-level gutter). Default derived from `base`. */
   spacing?: string;
   /** `--background` override. Default: `neutral` 900/100 shade depending on `mode`. */
@@ -111,16 +94,10 @@ export interface LuzConfig extends Partial<Record<WheelHueName, string>> {
    * Multiplier on element padding (`--element-vertical`/`--element-horizontal`, buttons/fields/forms) and form-control chrome size (`range` track/thumb). Emitted as `--density`, a live `calc()` factor (not baked at generation time) — overridable per subtree/instance by redeclaring `--density` locally, same as any custom property. `1` = default, `<1` = denser, `>1` = looser. Default `1`.
    */
   density?: number;
-  /** `--depth-base` offset added to the nesting level counted by `.card`/`.popover`/etc. (1–4, capped). Default `0`. */
-  depth?: number;
-  /** Max lightness offset from `background` the `--depth` elevation curve (nested `.card`/`.popover`/etc.) approaches asymptotically. Default `0.125`. */
-  depthMax?: number;
-  /** Per-level falloff (0–1) of the `--depth` elevation curve — smaller means more contrast between the first few nesting levels. Default `0.6`. */
-  depthDecay?: number;
-  /** Forces the `--depth` elevation direction/magnitude, overriding the automatic `mode`-based sign. A `.elements-depth-light`/`.elements-depth-dark` class on a subtree still overrides this. */
+  /** Surface separation multiplier (0–4): 0 is flat, 1 preserves the default nesting curve. Default `1`. */
+  elevation?: number;
+  /** Elevation direction/magnitude override. Default `0.3` in light mode, `-0.3` in dark mode. */
   depthSign?: number;
-  /** Lightness (0–1) above which `luzOnColor`'s auto-contrast text (the 12 wheel hues' `on-*`, and the `contrast-color()` fallback) flips from white-ish to black-ish. Emitted as `--contrast-threshold`, live (not baked) — overridable per subtree. Default `0.6`. */
-  contrastThreshold?: number;
   /**
    * Multiplier on the base radius unit (`base / 78` rem), or a literal CSS value used as `--border-radius` verbatim (`"8px"`, `"0"`). Drives the whole `--border-radius-N` scale.
    * @default 1
@@ -131,21 +108,8 @@ export interface LuzConfig extends Partial<Record<WheelHueName, string>> {
    * @default 8
    */
   radiusSteps?: number;
-  /**
-   * Fraction (0–1) of `--foreground` mixed into `--current-bg` on `:hover` — darkens in light mode, lightens in dark. Emitted as `--state-hover-delta`, live (not baked) — overridable per subtree.
-   * @default 0.08
-   */
-  stateHoverDelta?: number;
-  /**
-   * Extra fraction (0–1) of `--foreground` mixed on `:active`, on top of `stateHoverDelta`. Emitted as `--state-pressed-delta`, live (not baked) — overridable per subtree.
-   * @default 0.06
-   */
-  statePressedDelta?: number;
-  /**
-   * `translateY` applied on `:active`. Emitted as `--state-pressed-shift`, live (not baked) — overridable per subtree.
-   * @default "0.1ch"
-   */
-  statePressedShift?: string;
+  /** Interaction strength (0–4): scales hover 0.08, pressed 0.06 and movement 0.1ch together. Default `1`. */
+  tactility?: number;
   /** Generate `@property` declarations for every token. Default `false`. */
   properties?: boolean;
   /**
@@ -175,3 +139,22 @@ export interface LuzConfig extends Partial<Record<WheelHueName, string>> {
   /** Raw CSS custom properties, merged last — overrides an existing token by name or adds a new one. */
   vars?: Record<string, string | number>;
 }
+
+export type SchemeName =
+  | "primary"
+  | "secondary"
+  | "tertiary"
+  | "quaternary"
+  | "neutral"
+  | "danger"
+  | "success"
+  | "warning"
+  | "info";
+
+export type ShadowName = "none" | "sm" | "md" | "lg";
+
+/** Effective inputs, with scheme-dependent values represented as CSS expressions. */
+export type ResolvedLuzConfig = Required<Omit<LuzConfig, "depthSign" | "schemeLightness">> & {
+  depthSign: number | "auto";
+  schemeLightness: number | Record<SchemeName, number | string>;
+};

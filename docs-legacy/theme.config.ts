@@ -10,16 +10,9 @@ export const config: LuzConfig = {
   "font-emphasis": "var(--eb-serif)",
   properties: true,
   neutralTint: 0,
-  depth: 0,
-  depthMax: 0.175,
-  depthDecay: 0.8,
+  elevation: 1.4,
   depthSign: -0.3,
   density: 1,
-  contrastThreshold: 0.6,
   schemeChroma: 0.7,
 };
 
-// ,
-// contrastThreshold: 0.67,
-// schemeChroma: 0.9,
-// density: 0.95

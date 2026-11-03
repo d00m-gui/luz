@@ -25,6 +25,9 @@ propia — ver `README.md` para el pitch de producto.
 src/
   luz.ts              orquestador: config → tokens → CSS string
   config.ts            contrato público LuzConfig y exclusiones del bundle
+  config-resolution.ts defaults, presets y configuración efectiva
+  scheme.ts            generación de colores y escalares por modo
+  tokens.ts            contratos LuzTokens/LuzResult
   index.ts             entry pública (re-exports: luz, emitUtilitiesCSS, tipos)
   color/index.ts       entry `@d00m-gui/luz/color`: motor OKLCH puro (gamut.ts/hue.ts/wheel.ts) sin luz(), + srgbToOklch/oklchToSrgb/contrastRatio
   tools/
@@ -62,10 +65,10 @@ LuzConfig
 luz(config)                         src/luz.ts
    ├─ parseColorToOklch(primary)      seed numérico si primary es un literal parseable (gamut.ts)
    ├─ LuzPalette ×8 + luzWheelPalettes ×12   { name, color (CSS vivo), seed | null }
-   ├─ buildScheme(reverse)
+   ├─ buildScheme(reverse, settings, palettes…)   scheme.ts
    │     ├─ luzPaletteSeeds por paleta con seed → palettes (ramps baked, tokens.palettes.{light,dark})
-   │     └─ colors derivados de esos ramps: luzShades (shades), scheme-* (peso: schemeShade | nearestSchemeWeight(ramp) | 500/800; × schemeChroma), anchor-* (×0.6)
-   │        sin seed → fórmulas live oklch(from var(--x)) / muted()
+   │     └─ colors derivados: luzShades, scheme-* (nearestSchemeWeight | 500/800; × schemeChroma), anchor-* (×0.6)
+   │        sin seed → fórmulas live de color relativo
    │        (llamado 2 veces + mergeLightDark si mode: "auto")
    ├─ luzSizes()/luzSpace()/luzTextScale()/luzTypeLandmarks()   escalas size-N / space-N / font-size-*
    ├─ themeVariables()                 alias semánticos (btn-bg, kbd-*, ... — casi todos vía scheme-primary)
@@ -347,11 +350,10 @@ conocido (`luzPaletteSeeds`, expuesto como `tokens.palettes`) y deriva
 
 `scheme-primary`/`-secondary`/`-tertiary`/`-quaternary`/`-neutral` (el
 peso que consumen `.badge`/`.btn`/`.alert`) y `scheme-info`/`-danger`/
-`-success`/`-warning`: `LuzConfig.schemeShade` fuerza un peso exacto;
-`schemeLightness` (target de `l` OKLCH) elige con `nearestSchemeWeight(ramp,
-l)` el shade real más cercano a esa luminosidad — armónico entre hues
-aunque cada uno tenga distinto chroma disponible; default `500` (`800`
-para `neutral`). `schemeChroma` (default `1`) escala el chroma del shade
+`-success`/`-warning`: `schemeLightness` (target de `l` OKLCH global o
+por esquema) elige con `nearestSchemeWeight(ramp, l)` el shade real más
+cercano; sin objetivo usa `500` (`800` para `neutral`). Una semilla viva
+recibe el objetivo por color relativo. `schemeChroma` (default `1`) escala el chroma del shade
 elegido (bajar chroma nunca saca de gamut). `anchor-*` es la misma
 operación (`shade(ramp, peso, factor, live)`) con peso `200` (`500` para
 `anchor-secondary/-tertiary/-quaternary`) y factor `0.6`.
@@ -398,7 +400,7 @@ Nuevos tokens `scheme-success`/`-danger`/`-warning`/`-info` (mismo
 (`[role=secondary/tertiary/quaternary/apply]` en `button.css`) seguían
 apuntando a los tokens semánticos/paleta crudos (`--success`,
 `--secondary`, `--tertiary`, …) en vez de a `--scheme-*` — ninguno de
-los dos tomaba `schemeChroma`/`schemeShade`/`schemeLightness` (reporte
+los dos tomaba `schemeChroma`/`schemeLightness` (reporte
 del usuario). Ahora todos los caminos hacia `--scheme` (`_feedback.css`,
 `button.css`, el default sin clase) pasan por `scheme-*`.
 
@@ -630,9 +632,9 @@ Cada componente que pinta con `--scheme` fija su propio `--current-bg`
 `.alert`: 12% mezclado con `--background`). `--current-color` (contraste
 legible sobre ese fondo) **no se repite por componente ni tiene lista de
 selectores que mantener** — `_contrast.css` la calcula de forma universal
-(`* { --current-color: var(--on-scheme, oklch(from var(--current-bg)
-clamp(...) calc(c * 0.08) h)) }`, misma fórmula que `luzOnColor()` en
-`hue.ts`): cualquier elemento que fije `--current-bg` localmente la
+(`* { --current-color: var(--on-scheme, color(from var(--current-bg)
+xyz-d65 …)) }`, misma fórmula que `luzOnColor()` en `hue.ts`): elige
+blanco/negro por mayor ratio WCAG usando luminancia `y`; cualquier elemento que fije `--current-bg` localmente la
 recibe gratis, sin sumarse a ninguna whitelist. `--on-scheme` sigue
 siendo el hook opcional del consumidor (`.btn.danger { --on-scheme: ... }`),
 gana por ir primero en el `var(...)`.
@@ -644,9 +646,9 @@ superficie de marca sin declarar ningún color de texto, y fijar
 `--scheme` en un contenedor tiñe los componentes que haya adentro sin
 conocerlos.
 
-Los estados interactivos salen de tres tokens con knob
-(`stateHoverDelta`/`statePressedDelta`/`statePressedShift` en
-`LuzConfig`): `button.css` mezcla `--foreground` sobre `--current-bg`
+Los estados interactivos salen de tres tokens, escalados juntos por
+`tactility` (0–4, default `1`) en `LuzConfig`: `button.css` mezcla
+`--foreground` sobre `--current-bg`
 (`color-mix(in oklab, var(--current-bg), var(--foreground)
 calc(var(--state-hover-delta, 0.08) * 100%))` en `:hover`; `:active` suma
 `--state-pressed-delta` y aplica `translateY(var(--state-pressed-shift,
@@ -693,6 +695,21 @@ fija en `var(--background)` y la lista `:where(.card, .elevate, .popover,
 `oklch(from var(--background) clamp(0, calc(l + var(--depth-sign) *
 var(--depth-max) * (1 - pow(var(--depth-decay), N))), 1) c h)`. `.card`/
 `.stat` lo usan como fallback de `--current-bg`.
+
+`elevation` (0–4, default `1`) escala `--depth-max = 0.125 × elevation`;
+`--depth-decay` queda `0.6`. `depthSign` conserva dirección/magnitud por
+modo (`0.3` claro, `-0.3` oscuro). Los parámetros técnicos sobreviven
+como tokens pisables por `vars`, no como controles públicos competidores.
+`shadow` (`none/sm/md/lg`, default `none`) es independiente y elige
+`--box-shadow` desde `SHADOW_SCALE`/`--shadow-*`; `borderWidth` overridea
+el token de tamaños antes del merge final de `vars`.
+
+`config-resolution.ts` concentra defaults, resolución de presets y valores
+efectivos: `LuzResult.config` incluye todos los campos, colores derivados,
+width/gutter y expresiones CSS para lo dependiente del modo. El contraste
+usa luminancia XYZ en CSS relativo, sin knob ni baking de la superficie;
+un fondo translúcido de backdrop desconocido requiere `--on-scheme`.
+
 
 `--depth-sign`/`--depth-max`/`--depth-decay` se declaran con
 `@property { syntax: "<number>" }` en el propio `_depth.css`: entran a un

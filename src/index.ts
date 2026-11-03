@@ -1,7 +1,8 @@
-export { luz, LUZ_DEFAULT_CONFIG } from "./luz";
+export { luz } from "./luz";
+export { LUZ_DEFAULT_CONFIG, SHADOW_SCALE } from "./config-resolution";
 
-export type { LuzPalettes, LuzResult, LuzTokens, TokenSettings } from "./luz";
-export type { LuzConfig } from "./config";
+export type { LuzPalettes, LuzResult, LuzTokens, TokenSettings } from "./tokens";
+export type { LuzConfig, ResolvedLuzConfig, SchemeName, ShadowName } from "./config";
 export type { LuzComponent } from "./tools/component-names.generated";
 export type { OklchSeed } from "./tools/gamut";
 export { emitUtilitiesCSS } from "./tools/utilities";

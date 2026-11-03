@@ -1,4 +1,4 @@
-import type { LuzTokens } from "../luz";
+import type { LuzTokens } from "../tokens";
 import { MEDIA_QUERIES, MEDIA_VARIANTS, resolveVariant } from "./variants";
 
 interface ScaleNamespace {

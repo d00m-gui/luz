@@ -4,14 +4,11 @@
     *:where(:scope, :scope *) {
       --current-color: var(
         --on-scheme,
-        oklch(
-          from var(--current-bg)
-            clamp(
-              0.12,
-              calc(0.5 - (l - var(--contrast-threshold, 0.6)) * 1000),
-              0.92
-            )
-            calc(c * 0.08) h
+        color(
+          from var(--current-bg) xyz-d65
+          calc(0.9504559270516716 * clamp(0, (0.179128784747792 - y) * 1000000000000000, 1))
+          clamp(0, (0.179128784747792 - y) * 1000000000000000, 1)
+          calc(1.0890577507598784 * clamp(0, (0.179128784747792 - y) * 1000000000000000, 1)) / 1
         )
       );
     }

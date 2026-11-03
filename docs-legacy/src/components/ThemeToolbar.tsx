@@ -27,16 +27,11 @@ function formatConfig(state: ToolbarState): string {
   harmony: "${state.harmony}",
   preset: "${state.preset}",
   neutralTint: ${state.neutralTint},
-  depth: ${state.depth},
-  depthMax: ${state.depthMax},
-  depthDecay: ${state.depthDecay},
+  elevation: ${state.elevation},
   depthSign: ${state.depthSign},
   density: ${state.density},
   radius: ${state.radius},
-  stateHoverDelta: ${state.stateHoverDelta},
-  statePressedDelta: ${state.statePressedDelta},
-  statePressedShift: "${state.statePressedShift}ch",
-  contrastThreshold: ${state.contrastThreshold},
+  tactility: ${state.tactility},
   schemeChroma: ${state.schemeChroma},
 })`;
 }
@@ -50,7 +45,6 @@ export function ThemeToolbar() {
         ...siteConfig,
         ...state,
         background: state.background || undefined,
-        statePressedShift: `${state.statePressedShift}ch`,
         selector: THEME_SCOPE_SELECTOR,
       }).theme,
     [state],
@@ -132,28 +126,11 @@ export function ThemeToolbar() {
             <span>{state.neutralTint.toFixed(1)}</span>
           </label>
           <label>
-            Depth max
-            <input
-              type="range"
-              min={0}
-              max={0.5}
-              step={0.025}
-              value={state.depthMax}
-              onChange={(e) => update({ depthMax: Number(e.target.value) })}
-            />
-            <span>{state.depthMax.toFixed(3)}</span>
-          </label>
-          <label>
-            Depth decay
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.05}
-              value={state.depthDecay}
-              onChange={(e) => update({ depthDecay: Number(e.target.value) })}
-            />
-            <span>{state.depthDecay.toFixed(2)}</span>
+            Elevation
+            <input type="range" min={0} max={4} step={0.1}
+              value={state.elevation}
+              onChange={(e) => update({ elevation: Number(e.target.value) })} />
+            <span>{state.elevation.toFixed(1)}</span>
           </label>
           <label>
             Depth sign
@@ -196,62 +173,11 @@ export function ThemeToolbar() {
             <span>{state.radius.toFixed(1)}</span>
           </label>
           <label>
-            Hover delta
-            <input
-              type="range"
-              min={0}
-              max={0.3}
-              step={0.005}
-              value={state.stateHoverDelta}
-              onChange={(e) =>
-                update({ stateHoverDelta: Number(e.target.value) })
-              }
-            />
-            <span>{state.stateHoverDelta.toFixed(3)}</span>
-          </label>
-          <label>
-            Pressed delta
-            <input
-              type="range"
-              min={0}
-              max={0.3}
-              step={0.005}
-              value={state.statePressedDelta}
-              onChange={(e) =>
-                update({ statePressedDelta: Number(e.target.value) })
-              }
-            />
-            <span>{state.statePressedDelta.toFixed(3)}</span>
-          </label>
-          <label>
-            Pressed shift
-            <input
-              type="range"
-              min={0}
-              max={0.5}
-              step={0.05}
-              value={state.statePressedShift}
-              onChange={(e) =>
-                update({ statePressedShift: Number(e.target.value) })
-              }
-            />
-            <span>{state.statePressedShift.toFixed(2)}ch</span>
-          </label>
-          <label>
-            Contrast threshold
-            <input
-              type="range"
-              min={0.3}
-              max={0.8}
-              step={0.05}
-              data-ticks
-              style={{ "--range-steps": 10 } as CSSProperties}
-              value={state.contrastThreshold}
-              onChange={(e) =>
-                update({ contrastThreshold: Number(e.target.value) })
-              }
-            />
-            <span>{state.contrastThreshold.toFixed(2)}</span>
+            Tactility
+            <input type="range" min={0} max={4} step={0.1}
+              value={state.tactility}
+              onChange={(e) => update({ tactility: Number(e.target.value) })} />
+            <span>{state.tactility.toFixed(1)}</span>
           </label>
           <label>
             Scheme chroma

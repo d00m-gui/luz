@@ -7,7 +7,9 @@ fields:
   - "accent"
   - "borderOpacity"
   - "mode"
-  - "contrastThreshold"
+  - "schemeLightness"
+  - "schemeChroma"
+  - "borderWidth"
 order: 2
 examples:
   - label: "Paleta con secundario explícito"
@@ -84,15 +86,23 @@ Los anillos de foco y los trazos de íconos (check, chevron) son independientes.
 `--current-bg` y `--current-color` son API pública: el primero es "el
 fondo de esto", el segundo el texto legible sobre ese fondo.
 `_contrast.css` lo calcula para cualquier elemento
-(`* { --current-color: var(--on-scheme, oklch(from var(--current-bg) … )) }`),
+(`* { --current-color: var(--on-scheme, color(from var(--current-bg) xyz-d65 …)) }`),
 así que reescribir `--current-bg` en un scope alcanza para vestir una
 superficie de marca — el texto se recalcula solo y no hay que declarar
 ningún color: ninguna de las dos reglas del ejemplo declara `color`.
 
-`contrastThreshold` mueve el punto de `l` donde ese cálculo pasa de
-texto claro a oscuro, y `--on-scheme` lo saltea del todo: gana sobre
-`--current-color` cuando querés un texto fijo
-(`button.danger { --on-scheme: white }`).
+El texto automático elige blanco o negro según cuál tiene mayor ratio
+WCAG, usando la luminancia relativa XYZ (`y`), no la claridad OKLCH.
+`--on-scheme` permite un texto fijo (`button.danger { --on-scheme: white }`).
+La elección asume un fondo opaco: un fondo translúcido necesita un
+`--on-scheme` explícito si el backdrop cambia su contraste.
+
+`schemeLightness` acepta un objetivo OKLCH 0–1 global o por esquema
+(`{ warning: 0.8, primary: 0.6 }`); cada rampa elige el shade más cercano.
+Sin objetivo se conserva el shade de la semilla (`neutral`: 800, resto: 500).
+Con una semilla CSS viva el objetivo se aplica mediante color relativo.
+`borderWidth` es un largo CSS; sin él deriva de `base / 128`, redondeado
+a `0.1rem` (`0.1rem` con `base: 16`). `vars["border-width"]` sigue ganando.
 
 `--scheme` es la palanca del otro extremo. Las clases de esquema
 (`.primary`, `.danger`, `.neutral`, …) solo fijan `--scheme`, y cada
@@ -103,9 +113,12 @@ contenedor tiñe todo lo que haya adentro sin saber qué componentes son.
 
 `--element-background` es el fondo de superficie que `_depth.css`
 calcula por nivel de anidamiento (`:root` = `--background`; cada
-componente elevado se aclara u oscurece según `depthMax`/`depthDecay`/
-`depthSign`). Es el token para pintar un adorno propio "del mismo color
-que la superficie que lo contiene", y el fallback de `--current-bg` en
+componente elevado se aclara u oscurece según `elevation` y `depthSign`).
+`elevation` (0–4, default `1`) multiplica la separación de la curva;
+`0` es plano. La dirección automática conserva `0.3` en claro y `-0.3`
+en oscuro; `depthSign` permite elegirla aparte. Es el token para pintar
+un adorno propio "del mismo color que la superficie que lo contiene",
+y el fallback de `--current-bg` en
 `.card`/`.stat` cuando no hay `--scheme`.
 
 `@d00m-gui/luz/color` expone el mismo motor OKLCH con el que `luz()`

@@ -54,8 +54,8 @@ Dashboard minimalista tipo consola, en la línea de `docs/`. La config
 (`luz.config.ts`) ejercita knobs que el default no toca: primary pastel
 en OKLCH (`oklch(82% 0.09 320)`), `harmony: "triad"`, `neutralTint: 0.3`
 (grises teñidos), `depthSign: -1` (superficies hundidas, más oscuras que
-el fondo), `schemeChroma`/`contrastThreshold` para que los botones pastel
-lleven texto oscuro, `density: 0.9`, fuentes DM Sans / DM Mono.
+el fondo), `elevation: 0.56`, `schemeChroma` y contraste WCAG automático
+para el texto de los botones pastel, `density: 0.9`, fuentes DM Sans / DM Mono.
 
 Regla del fixture: **solo clases de luz, cero `style=` inline**. Todo knob
 de luz (`--shell-pane-width`, `--scroll-max`, `--range-length`,
