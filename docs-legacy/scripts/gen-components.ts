@@ -39,6 +39,13 @@ function listImports(manifestPath: string): string[] {
   );
 }
 
+function readCss(path: string): string {
+  const css = readFileSync(path, "utf8");
+  return css.replace(/^@import\s+"(.+?)";$/gm, (_, relativePath) =>
+    readCss(join(dirname(path), relativePath)),
+  );
+}
+
 /** Splits `text` on top-level `sep` occurrences, ignoring ones inside `()`/`[]` (e.g. `:not(a, button)`). */
 function splitTopLevel(text: string, sep: string): string[] {
   const parts: string[] = [];
@@ -193,7 +200,7 @@ const componentFiles: ComponentFile[] = listImports(
   .filter((path) => !basename(path).startsWith("_"))
   .map((path) => ({
     file: basename(path, ".css"),
-    ...processCss(readFileSync(path, "utf8")),
+    ...processCss(readCss(path)),
   }));
 
 const allClasses = new Set(resetResult.classes);

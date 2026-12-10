@@ -59,6 +59,8 @@ covers:
   <li><a class="list-row"><span class="list-col-grow">Cerrar sesión</span><kbd>⇧Q</kbd></a></li>
 </ul>
 
+A una fila completa se le aplica el estilo deshabilitado con `aria-disabled="true"` (o `disabled` si la fila es un control nativo). Deshabilitar un botón dentro de la fila no deshabilita los demás controles.
+
 ## Botón como fila
 
 <div class="list">

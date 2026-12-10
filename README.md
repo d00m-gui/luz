@@ -24,9 +24,10 @@ luz doesn't try to be a full Tailwind replacement, and it doesn't try to be a co
 ## Installation
 
 ```bash
-bun add @d00m-gui/luz
-# or: npm install @d00m-gui/luz / pnpm add @d00m-gui/luz
+bun add https://github.com/d00m-gui/luz/releases/download/v0.7.0/luz-0.7.0.tgz
 ```
+
+See [GitHub Releases](https://github.com/d00m-gui/luz/releases) for other versions and migration notes.
 
 ### Skill opcional para agentes
 
@@ -36,7 +37,7 @@ El paquete incluye [llms.txt](llms.txt), la referencia de API de esa versión, y
 node node_modules/@d00m-gui/luz/scripts/install-skill.mjs
 ```
 
-También está disponible como bin `luz-install-skill` para scripts del proyecto. Crea `.agents/skills/luz` como enlace al directorio del paquete instalado (junction en Windows); rechaza cualquier destino existente, incluso enlaces rotos. No copia la API, no sobrescribe archivos, no modifica `AGENTS.md` y no corre durante la instalación. Al actualizar el paquete, la skill lee su `llms.txt` instalado. La referencia del sitio se copia desde el `llms.txt` raíz al iniciar Astro (`dev` o `build`); no editar `docs/public/llms.txt` a mano.
+También está disponible como bin `luz-install-skill` para scripts del proyecto. Crea `.agents/skills/luz` como enlace al directorio del paquete instalado (junction en Windows); rechaza cualquier destino existente, incluso enlaces rotos. No copia la API, no sobrescribe archivos, no modifica `AGENTS.md` y no corre durante la instalación. Al actualizar el paquete, la skill lee su `llms.txt` instalado. El sitio copia ese archivo desde la raíz al iniciar Astro (`dev` o `build`).
 
 ## Usage
 

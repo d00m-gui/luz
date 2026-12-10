@@ -95,7 +95,7 @@ const luzConfigFields = extractInterface(sourceFile, "LuzConfig");
 
 writeFileSync(
   OUT_FILE,
-  `// Generado por \`bun run gen:content\` (docs/scripts/gen-content.ts) — no editar a mano.\nexport const luzConfigFields = ${JSON.stringify(luzConfigFields, null, 2)} as const;\n`,
+  `// Generado por gen:content.\nexport const luzConfigFields = ${JSON.stringify(luzConfigFields, null, 2)} as const;\n`,
 );
 
 console.log(

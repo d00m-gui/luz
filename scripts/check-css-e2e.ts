@@ -28,6 +28,17 @@ try {
 <div class="card" data-luz-off id="boundary"><div class="card p-4" id="excluded"></div></div>
 <div class="card p-4" id="portal"></div><div class="knob" id="controls"></div>
 <div id="contrast" style="--current-bg: rgb(255 255 0); color: var(--current-color)"></div>
+<form class="list-row" id="form-row"><input id="row-input" aria-label="Terminal" /><button disabled>Guardar</button></form>
+<a class="list-row" id="aria-disabled-row" aria-disabled="true">Facturación</a>
+<button class="list-row" id="native-disabled-row" disabled>No disponible</button>
+<div class="list filetree" id="tree">
+  <details class="list-row" open>
+    <summary id="folder">src</summary>
+    <div class="list">
+      <details class="list-row" open><summary id="subfolder">tools</summary><div class="list"><a class="list-row" id="leaf">list.css</a></div></details>
+    </div>
+  </details>
+</div>
 <script type="module">
 const style = id => getComputedStyle(document.getElementById(id));
 const check = (value, name) => { if (!value) throw Error(name); };
@@ -37,6 +48,12 @@ check(style('boundary').display === 'block', 'scope boundary');
 check(style('excluded').display === 'block' && style('excluded').padding === '0px', 'excluded subtree');
 check(style('portal').display === 'flex' && style('portal').padding === '16px', 'outside portal');
 check(style('controls').display === 'block', 'excluded controls');
+const rect = id => document.getElementById(id).getBoundingClientRect();
+const input = rect('row-input');
+check(style('form-row').opacity === '1' && document.elementFromPoint(input.x + 2, input.y + 2)?.id === 'row-input', 'disabled child leaves the row interactive');
+check(style('aria-disabled-row').pointerEvents === 'none' && style('native-disabled-row').pointerEvents === 'none', 'explicitly disabled rows');
+check(rect('folder').left < rect('subfolder').left && rect('subfolder').left < rect('leaf').left, 'filetree indents each level');
+check(rect('leaf').right <= rect('tree').right, 'filetree fits its container');
 const tokens = getComputedStyle(document.documentElement);
 check(tokens.getPropertyValue('--state-hover-delta').trim() === '0.16', 'tactility hover');
 check(tokens.getPropertyValue('--state-pressed-delta').trim() === '0.12', 'tactility pressed');

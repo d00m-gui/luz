@@ -4,8 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "bun run gen:content && bun run gen:components",
     "dev": "astro dev",
     "build": "astro build",
+    "prebuild": "bun run gen:content && bun run gen:components",
     "preview": "astro preview",
     "gen:content": "bun run scripts/gen-content.ts",
     "gen:components": "bun run scripts/gen-components.ts",
@@ -21,6 +23,7 @@
   "devDependencies": {
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
+    "js-yaml": "^4.3.1",
     "lightningcss": "^1.32.0",
     "wawoff2": "^2.0.1"
   }

@@ -1,3 +1,5 @@
+@import "./_list-rows.css";
+
 @layer luz {
   @scope (:root:not([data-luz-off])) to ([data-luz-off]) {
     .list:where(:scope, :scope *) {
@@ -29,69 +31,6 @@
           border-bottom: none;
         }
       }
-    }
-    button.list-row:where(:scope, :scope *) {
-      --current-bg: transparent;
-      width: 100%;
-      background: transparent;
-      box-shadow: none;
-      text-shadow: none;
-      border-radius: 0;
-      font: inherit;
-      text-align: inherit;
-      color: inherit;
-      &:active {
-        transform: none;
-        box-shadow: none;
-      }
-      .icon,
-      .icon:last-child:not(:only-child) {
-        margin: 0;
-      }
-    }
-    .list-row:where(:scope, :scope *) {
-      display: grid;
-      grid-auto-flow: column;
-      grid-auto-columns: auto minmax(0, 1fr) auto;
-      align-items: center;
-      gap: var(--list-row-gap, var(--space-3));
-      padding: var(
-          --list-row-padding-block,
-          calc(var(--space-3) * var(--density, 1))
-        )
-        var(--list-row-padding-inline, calc(var(--space-4) * var(--density, 1)));
-      border-bottom: var(--border-width) solid
-        oklch(
-          from var(--element-border-color) l c h /
-            calc(alpha * var(--border-opacity, 0.3))
-        );
-      color: var(--foreground);
-      &:last-child {
-        border-bottom: none;
-      }
-      > :last-child:not(.list-col-grow, .list-col-wrap, :only-child) {
-        justify-self: end;
-      }
-      @media (hover: hover) and (pointer: fine) {
-        &:is(a, button):hover,
-        &.hover:hover {
-          background-color: var(--table-hover-bg);
-          color: var(--on-table-hover);
-        }
-      }
-      &[aria-current="page"] {
-        background-color: var(--table-hover-bg);
-        color: var(--on-table-hover);
-      }
-      &[aria-disabled="true"],
-      &:has(> :disabled) {
-        opacity: 0.5;
-        pointer-events: none;
-      }
-    }
-    a.list-row:where(:scope, :scope *) {
-      text-decoration: none;
-      --on-table-hover: var(--on-scheme, var(--foreground));
     }
     .list.horizontal:where(:scope, :scope *),
     .list.responsive:where(:scope, :scope *) {
@@ -271,6 +210,7 @@
         --density: 0.5;
         --anchor: var(--on-table-hover);
         .list {
+          width: auto;
           margin-inline-start: var(--space-3);
           border-inline-start: var(--border-width) solid
             oklch(

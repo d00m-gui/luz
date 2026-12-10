@@ -1187,10 +1187,9 @@ punta a punta contra los entornos que soporta (Astro, Vite) — no unitarios
 por módulo. Cualquier otro tipo de test requiere aprobación explícita del
 usuario antes de agregarse (ver `CLAUDE.md`).
 
-## docs/ y el rol de shadcn — decidido
+## Sitio de documentación y el rol de shadcn
 
-`docs/` es una app Astro que sirve de showcase/demo de la librería, no se
-publica como parte del paquete (`files` en `package.json` no la incluye).
+`docs-legacy/` es la app Astro que se publica en GitHub Pages. Consume el código fuente de luz y genera la referencia de API y componentes antes de `dev` y `build`. No se incluye en el paquete.
 
 Hasta este refactor, `docs/` incluía 12 componentes shadcn/ui (variante
 Base UI) adaptados a mano (`docs/src/components/ui/*`) más dos páginas que
@@ -1201,7 +1200,7 @@ dependencias `@base-ui/react`/`class-variance-authority` de
 `CrtIntro`/`CrtIntroMount`, que no dependen de shadcn.
 
 **Decisión:** luz entrega estilo y estados visuales en CSS, no interacción.
-Las demos de `docs/` usan HTML nativo sin JS para mostrar clases aisladas;
+Las demos del sitio usan HTML nativo sin JS para mostrar clases aisladas;
 esto no restringe a quienes consumen la librería. Menús, tabs, diálogos,
 drag, atajos y selección son comportamiento de la app en JS/TS,
 preferentemente con primitivos accesibles sin estilo (Base UI/Radix) a los
@@ -1213,12 +1212,12 @@ Los estilos de estado leen atributos ARIA (`aria-current` de navegación,
 Las demos HTML nativo son ejemplos autocontenidos, no recetas obligatorias
 para consumidores.
 
-## `docs/`: ejemplos de componentes como Content Collection (Markdown)
+## Ejemplos de componentes como Content Collection (Markdown)
 
 Los ejemplos por componente (antes un array `COMPONENTS` de ~980 líneas en
 `docs/src/content/components.ts`) viven ahora uno por archivo en
-`docs/src/content/components/<id>.md` — content collection de Astro
-(`docs/src/content.config.ts`, colección `components`, mismo patrón que
+`docs-legacy/src/content/components/<id>.md` — content collection de Astro
+(`docs-legacy/src/content.config.ts`, colección `components`, mismo patrón que
 `features`). Frontmatter para la metadata (`title`, `desc?`, `category`,
 `covers`, `span?`, `wip?`, `preview?`, `variants?`); el cuerpo del `.md` es
 el HTML copiable/renderizado del ejemplo base — no se procesa como
@@ -1228,14 +1227,14 @@ Markdown (no se llama `render()`), se usa `entry.body` crudo.
 pegado al `title` con un separador `" — "`; ahora se renderiza aparte
 (`<small>` junto al título) tanto a nivel de componente como de variante.
 
-`docs/src/content/components.ts` pasó de exportar el array a exportar
+`docs-legacy/src/content/components.ts` pasó de exportar el array a exportar
 `loadComponents()` (async, `getCollection("components")` + el cálculo de
 `visibleComponents`/`uncoveredFiles` que antes eran constantes) — los tres
 consumidores (`Sidebar.astro`, `pages/index.astro`,
 `pages/components/[id].astro`) lo llaman con `await` en su frontmatter.
 
-`docs/scripts/gen-components.ts` (`bun run gen:components`), además de
-regenerar `components.generated.ts` desde `src/tools/{reset,design}.css`,
+`docs-legacy/scripts/gen-components.ts` (`bun run gen:components`), además de
+regenerar `components.generated.ts` desde `src/tools/{reset,components}.css`,
 ahora también escanea los `.md` existentes y, para cada archivo de diseño
 sin cobertura (mismo criterio que antes: ningún token en `covers` de
 ningún componente), escribe un stub `<file>.md` inicial (`wip: true`,
@@ -1253,7 +1252,7 @@ nombre — evita tener que armar el objeto a mano en un array gigante.
 ## Documentación para agentes
 
 `llms.txt` en la raíz es la referencia canónica publicada con el paquete;
-la config de Astro la copia a `docs/public/llms.txt`. `skills/luz/SKILL.md`
+la config de Astro la copia a `docs-legacy/public/llms.txt`. `skills/luz/SKILL.md`
 explica integración y consulta esa referencia de la versión instalada.
 La instalación de la skill en el consumidor es opcional, sin postinstall
 ni modificaciones de su `AGENTS.md`. Luz define estilos y estados visuales;
@@ -1261,4 +1260,4 @@ el consumidor implementa interacción y accesibilidad, idealmente con Base UI.
 
 `bun run scripts/check-css-e2e.ts` construye un consumidor Vite temporal y
 ejercita Chromium: exclusiones, imports explícitos, capas, clases en html,
-boundary y descendientes excluidos, y portal fuera del límite.
+boundary y descendientes excluidos, portal fuera del límite y filas de lista.
